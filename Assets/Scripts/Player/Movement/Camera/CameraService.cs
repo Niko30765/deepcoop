@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Player.Movement.PlayerCamera
 {
-    // ! DO NOT USE THIS CLASS
+    // ! DO NOT USE THIS CLASS, MAYBE IT WILL BE USEFUL IN THE FUTURE
     [Obsolete("Use CameraController initialization in player controller instead")]
     public class CameraService : MonoBehaviour
     {

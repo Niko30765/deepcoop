@@ -232,10 +232,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player.Movement.PlayerController
   ShowTopMostFoldoutHeaderGroup: 1
   walkSpeed: 3
-  sprintSpeed: 4
+  sprintSpeed: 5
   crouchSpeed: 1
   gravity: -9.81
-  jumpForce: 3
+  jumpForce: 4
+  acceleration: 16
+  deceleration: 14
 --- !u!114 &3391764688704003897
 MonoBehaviour:
   m_ObjectHideFlags: 0

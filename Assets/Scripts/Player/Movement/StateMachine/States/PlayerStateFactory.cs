@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+
+using ModestTree;
+
+using Attributes;
 using UnityEngine;
 
-namespace Player.Movement.FSM.States
+namespace Player.Movement.StateMachine.States
 {
     public static class PlayerStateFactory
     {
@@ -14,7 +18,7 @@ namespace Player.Movement.FSM.States
             var baseType = typeof(PlayerState);
             var stateTypes = AppDomain.CurrentDomain.GetAssemblies()
                 .SelectMany(a => a.GetTypes())
-                .Where(t => baseType.IsAssignableFrom(t) && !t.IsAbstract)
+                .Where(t => baseType.IsAssignableFrom(t) && t.HasAttribute<RegisterState>() && !t.IsAbstract)
                 .ToList();
 
             var states = new List<PlayerState>();

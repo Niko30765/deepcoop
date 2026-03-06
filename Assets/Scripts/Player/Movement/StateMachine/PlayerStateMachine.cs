@@ -1,14 +1,15 @@
 using System;
 using System.Linq;
 using NUnit.Framework;
-using Player.Movement.FSM.States;
+using Player.Movement.StateMachine.States;
 
-namespace Player.Movement.FSM
+namespace Player.Movement.StateMachine
 {
     public enum PlayerStateType
     {
         Idle,
-        Move
+        Move,
+        Sprint
     }
 
     public class PlayerStateMachine

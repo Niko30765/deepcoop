@@ -2,75 +2,87 @@ using System.Collections.Generic;
 using System.Linq;
 using Player.Input;
 using Player.Movement;
-using Player.Movement.FSM;
-using Player.Movement.FSM.States;
+using Player.Movement.StateMachine;
+using Player.Movement.StateMachine.States;
 using Unity.Netcode;
-using UnityEngine;
 
 namespace Player
 {
     public class Player : NetworkBehaviour
     {
-        // * Components
-        public PlayerStateMachine StateMachine { get; private set; }
-        public PlayerController Controller { get; private set; }
-        public InputManager Input { get; private set; }
-
-
-        // * Variables
+        // * ---------- Public Fields ---------- *
         public Dictionary<PlayerStateType, PlayerState> States { get; private set; }
-        
 
-        // * Network Variables
+
+        // * ---------- Private Fields ---------- *
         // This variable is used to sync StateMachine's because it's only on the owner's clients
         private NetworkVariable<PlayerStateType> _currentState = new NetworkVariable<PlayerStateType>(
                 default, 
                 NetworkVariableReadPermission.Everyone, 
                 NetworkVariableWritePermission.Server);
 
-        private PlayerStateType _lastCurrentState;
+
+        // * ---------- Properties ---------- *
+        public PlayerStateMachine StateMachine { get; private set; }
+        public PlayerController Controller { get; private set; }
+        public InputManager Input { get; private set; }
 
 
-        // * Unity Methods/Network Methods
+        // * ---------- Unity Methods ---------- *
         public override void OnNetworkSpawn()
         {
-            if (!IsOwner) return;
-
-            InitStateMachine();
-
             Controller = GetComponent<PlayerController>();
             Input = GetComponent<InputManager>();
 
-            if (!IsOwner)
+            if (IsOwner)
             {
-                Controller.enabled = false;
-                Input.enabled = false;
+                InitStateMachine();
             }
+            else
+            {
+                if(Controller != null) Controller.enabled = false;
+                if(Input != null) Input.enabled = false;
+
+                _currentState.OnValueChanged += OnStateChanged;
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _currentState.OnValueChanged -= OnStateChanged;
         }
 
         private void Update()
         {
-            UpdateStateMachine();
-        }
-
-
-        // * State Machine Methods
-        private void UpdateStateMachine(bool debug = false)
-        {
-            if(!IsOwner) return;
+            if (!IsOwner) return;
 
             StateMachine.UpdateState();
 
-            if(_currentState.Value != _lastCurrentState)
-            {
-                _lastCurrentState = _currentState.Value;
+            if(StateMachine.CurrentState.Type != _currentState.Value)
                 UpdateStateServerRpc(StateMachine.CurrentState.Type);
-            }
 
-            if(debug)
-                Debug.Log($"Current State: {StateMachine.CurrentState.Type}");
+            UnityEngine.Debug.Log($"Current State: {StateMachine.CurrentState.Type}");
         }
 
+
+        // * ---------- Public Methods ---------- *
+        public PlayerState DecideNextState()
+        {
+            bool isMoving = Input.MoveInput.sqrMagnitude > 0.01f;
+            bool isSprinting = Input.SprintPressed;
+
+            if (!isMoving) return States[PlayerStateType.Idle];
+            if (isSprinting) return States[PlayerStateType.Sprint];
+
+            return States[PlayerStateType.Move];
+        }
+
+        public void SetMovementState(MovementState state)
+        {
+            Controller.MovementState = state;
+        }
+
+        // * ---------- Private Methods ---------- *
         private void InitStateMachine()
         {
             StateMachine = new PlayerStateMachine();
@@ -84,8 +96,11 @@ namespace Player
             UpdateStateServerRpc(StateMachine.CurrentState.Type);
         }
 
-
-        // * Network Methods
+        private void OnStateChanged(PlayerStateType previousState, PlayerStateType newState)
+        {
+            
+        }
+        
         [ServerRpc] private void UpdateStateServerRpc(PlayerStateType newState)
         {
             _currentState.Value = newState;

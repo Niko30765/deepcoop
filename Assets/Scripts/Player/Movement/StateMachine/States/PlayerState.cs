@@ -1,6 +1,4 @@
-using UnityEngine;
-
-namespace Player.Movement.FSM.States
+namespace Player.Movement.StateMachine.States
 {
     public abstract class PlayerState
     {

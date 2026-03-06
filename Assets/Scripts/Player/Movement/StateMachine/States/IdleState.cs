@@ -1,8 +1,8 @@
-using System;
-using UnityEngine;
+using Attributes;
 
-namespace Player.Movement.FSM.States
+namespace Player.Movement.StateMachine.States
 {
+    [RegisterState]
     public class IdleState : PlayerState
     {
         public override PlayerStateType Type { get; protected set; } = PlayerStateType.Idle;
@@ -12,11 +12,8 @@ namespace Player.Movement.FSM.States
         public override void Update()
         {
             if(!_player.IsOwner) return;
-            
-            if(_player.Controller.MoveInput != Vector2.zero)
-            {
-                _stateMachine.ChangeState(_player.States[PlayerStateType.Move]);
-            }
+
+            _stateMachine.ChangeState(_player.DecideNextState());
         }
     }
 }

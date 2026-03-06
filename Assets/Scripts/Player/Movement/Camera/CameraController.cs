@@ -9,12 +9,13 @@ public class CameraController : MonoBehaviour
     [SerializeField] private float yMin = -90f;
     [SerializeField] private float yMax = 90f;
 
-    // * Variables
+
+    // * ---------- Private Fields ---------- *
     private float _xRotation = 0f;
     private Transform _playerTransform;
 
 
-    // * Unity Methods
+    // * ---------- Unity Methods ---------- *
     private void LateUpdate()
     {
         if(_playerTransform == null) return;
@@ -38,7 +39,7 @@ public class CameraController : MonoBehaviour
     }
 
 
-    // * Camera Controller Methods
+    // * ---------- Public Methods ---------- *
     public void init(Transform PlayerTransform)
     {
         _playerTransform = PlayerTransform;

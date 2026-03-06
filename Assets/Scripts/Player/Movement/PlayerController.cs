@@ -5,6 +5,13 @@ using UnityEngine;
 
 namespace Player.Movement
 {
+    public enum MovementState
+    {
+        Walking,
+        Crouching,
+        Sprinting
+    }
+
     [OwnerOnly]
     [RequireComponent(typeof(CharacterController))]
     public class PlayerController : NetworkBehaviour
@@ -13,21 +20,21 @@ namespace Player.Movement
         [SerializeField] private float walkSpeed = 2f;
         [SerializeField] private float sprintSpeed = 4f;
         [SerializeField] private float crouchSpeed = 1f;
-
         [SerializeField] private float gravity = -9.81f;
         [SerializeField] private float jumpForce = 5f;
 
+        [Header("Smoothness")]
+        [SerializeField] private float acceleration = 10f;
+        [SerializeField] private float deceleration = 8f;
+
+
+        // * ---------- Private Fields ---------- *
         private float _moveSpeed = 2f;
         private float _yVelocity;
         private bool _isJumping;
         private Vector2 _moveInput;
         private Vector3 _moveDirection;
-
-        public float  MoveSpeed { get => _moveSpeed; set => _moveSpeed = value; }
-        public float WalkSpeed => walkSpeed;
-
-
-        // * ---------- Components ---------- *
+        private Vector3 _currentHorizontalVelocity;
         private Camera _camera;
         private InputManager _input;
         private CharacterController _controller;
@@ -40,7 +47,8 @@ namespace Player.Movement
         public Camera PlayerCamera => _camera;
 
         public Vector3 MoveDirection => _moveDirection;
-        public Vector2 MoveInput => _moveInput;
+
+        public MovementState MovementState { get; set; }
 
 
         // * ---------- Unity Methods ---------- *
@@ -74,12 +82,13 @@ namespace Player.Movement
             _moveInput = Input.MoveInput;
             _isJumping = Input.JumpPressed;
 
+            UpdateMovementState();
             MovementHandler();
             JumpHandler();
         }
 
 
-        // * ---------- Movement ---------- *
+        // * ---------- Private Methods ---------- *
         private void JumpHandler()
         {
             if(_controller.isGrounded && _isJumping)
@@ -101,9 +110,11 @@ namespace Player.Movement
             forward.Normalize();
             right.Normalize();
 
-            // Calculate the movement direction based on input and player orientation
-            _moveDirection = right * -_moveInput.x + forward * _moveInput.y;
-            _moveDirection.Normalize();
+            Vector3 targetVelocity = (right * -_moveInput.x + forward * _moveInput.y).normalized * _moveSpeed;
+
+            float smoothFactor = targetVelocity.magnitude > 0 ? acceleration : deceleration;
+
+            _currentHorizontalVelocity = Vector3.Lerp(_currentHorizontalVelocity, targetVelocity, smoothFactor * Time.deltaTime);
 
             if(_controller.isGrounded && _yVelocity < 0)
                 _yVelocity = -2f;
@@ -112,11 +123,30 @@ namespace Player.Movement
             _yVelocity += gravity * Time.deltaTime;
 
             // Calculate the movement velocity based on the player's movement direction and speed
-            Vector3 velocity = _moveDirection * _moveSpeed;
-            velocity.y = _yVelocity;
+            Vector3 finalVelocity = _currentHorizontalVelocity;
+            finalVelocity.y = _yVelocity;
 
             // Just move the player using the CharacterController component
-            _controller.Move(velocity * Time.deltaTime);
+            _controller.Move(finalVelocity * Time.deltaTime);
+
+            // Calculate the movement direction based on input and player orientation
+            _moveDirection = _currentHorizontalVelocity.normalized;
+        }
+
+        private void UpdateMovementState()
+        {
+            switch (MovementState)
+            {
+                case MovementState.Walking:
+                    _moveSpeed = walkSpeed;
+                    break;
+                case MovementState.Crouching:
+                    _moveSpeed = crouchSpeed;
+                    break;
+                case MovementState.Sprinting:
+                    _moveSpeed = sprintSpeed;
+                    break;
+            }
         }
     }
 }
